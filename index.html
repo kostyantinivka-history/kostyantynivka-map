@@ -487,13 +487,25 @@
       bearing: 0,
       pitch: 0,
       maxPitch: 0,
-      dragRotate: false,
+      // Ctrl + перетягування лівою кнопкою миші або перетягування правою кнопкою
+      // повертає карту. Лінійний режим дає передбачуване горизонтальне обертання.
+      dragRotate: {
+        around: 'center',
+        movement: 'linear'
+      },
+      // Обертання не змінює нахил карти.
+      pitchWithRotate: false,
       touchPitch: false,
       rollEnabled: false,
       touchZoomRotate: true,
-      // Вимикає інерційний рух карти після жесту.
-      reduceMotion: true,
-      dragPan: true,
+      // Інерція після перетягування дозволена.
+      reduceMotion: false,
+      // linearity > 0 додає інерційне продовження руху після відпускання миші.
+      dragPan: {
+        linearity: 0.3,
+        maxSpeed: 1400,
+        deceleration: 2500
+      },
       renderWorldCopies: false,
       fadeDuration: 0,
       attributionControl: { compact: true }
@@ -647,8 +659,8 @@
     }
 
     function createLabelMarkers() {
-      for (const item of labelMarkers) {
-        item.marker.remove();
+      for (const marker of labelMarkers) {
+        marker.remove();
       }
       labelMarkers.length = 0;
 
@@ -693,7 +705,6 @@
 
     function draw(category) {
       currentCategory = category;
-
       const filter = category === 'Усі'
         ? null
         : ['==', ['get', 'category'], category];
@@ -748,7 +759,6 @@
       coordinateMode = enabled;
       coordButton.classList.toggle('active', coordinateMode);
       coordButton.setAttribute('aria-pressed', String(coordinateMode));
-
       showStatus(
         coordinateMode
           ? 'Натисніть на карту, щоб скопіювати координати.'
@@ -784,22 +794,13 @@
         }
 
         const data = await response.json();
-
-        if (
-          !data ||
-          data.type !== 'FeatureCollection' ||
-          !Array.isArray(data.features)
-        ) {
+        if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
           throw new Error('Файл не містить коректної GeoJSON FeatureCollection.');
         }
 
         features = data.features.filter((feature) => {
-          if (!feature || !feature.geometry || feature.geometry.type !== 'Point') {
-            return false;
-          }
-
+          if (!feature || !feature.geometry || feature.geometry.type !== 'Point') return false;
           const coordinates = feature.geometry.coordinates;
-
           return Array.isArray(coordinates)
             && coordinates.length >= 2
             && Number.isFinite(Number(coordinates[0]))
@@ -842,20 +843,14 @@
         createLabelMarkers();
         buildFilters();
         draw('Усі');
-
       } catch (error) {
         console.error('Не вдалося завантажити posts.geojson:', error);
         showStatus('Не вдалося завантажити posts.geojson. Перевірте файл у GitHub.', true);
       }
     }
 
-    rotateLeftButton.addEventListener('click', () => {
-      rotateBy(-CONFIG.rotationStep);
-    });
-
-    rotateRightButton.addEventListener('click', () => {
-      rotateBy(CONFIG.rotationStep);
-    });
+    rotateLeftButton.addEventListener('click', () => rotateBy(-CONFIG.rotationStep));
+    rotateRightButton.addEventListener('click', () => rotateBy(CONFIG.rotationStep));
 
     resetBearingButton.addEventListener('click', () => {
       map.rotateTo(0, {
@@ -869,13 +864,8 @@
 
     themeButton.addEventListener('click', () => {
       darkMode = !darkMode;
-
       applyRasterTheme();
-
-      themeButton.textContent = darkMode
-        ? '☀️ Світла мапа'
-        : '🌙 Темна мапа';
-
+      themeButton.textContent = darkMode ? '☀️ Світла мапа' : '🌙 Темна мапа';
       themeButton.setAttribute('aria-pressed', String(darkMode));
       mapElement.classList.toggle('dark', darkMode);
     });
@@ -907,17 +897,10 @@
 
     map.on('mousemove', CONFIG.pointLayerId, (event) => {
       map.getCanvas().style.cursor = 'pointer';
-
       const feature = event.features && event.features[0];
+      if (!feature || feature.id === undefined || feature.id === null) return;
 
-      if (!feature || feature.id === undefined || feature.id === null) {
-        return;
-      }
-
-      if (
-        hoveredFeatureId !== null &&
-        hoveredFeatureId !== feature.id
-      ) {
+      if (hoveredFeatureId !== null && hoveredFeatureId !== feature.id) {
         map.setFeatureState(
           { source: CONFIG.sourceId, id: hoveredFeatureId },
           { hover: false }
@@ -925,7 +908,6 @@
       }
 
       hoveredFeatureId = feature.id;
-
       map.setFeatureState(
         { source: CONFIG.sourceId, id: hoveredFeatureId },
         { hover: true }
@@ -934,32 +916,24 @@
 
     map.on('mouseleave', CONFIG.pointLayerId, () => {
       map.getCanvas().style.cursor = '';
-
       if (hoveredFeatureId !== null && map.getSource(CONFIG.sourceId)) {
         map.setFeatureState(
           { source: CONFIG.sourceId, id: hoveredFeatureId },
           { hover: false }
         );
       }
-
       hoveredFeatureId = null;
     });
 
     map.on('load', async () => {
-      // Масштабування двома пальцями залишається доступним,
-      // але обертання карти мультитачем вимкнено.
-      if (
-        map.touchZoomRotate &&
-        typeof map.touchZoomRotate.disableRotation === 'function'
-      ) {
+      // Pinch-to-zoom remains available on touch screens, but pinch rotation is disabled.
+      if (map.touchZoomRotate && typeof map.touchZoomRotate.disableRotation === 'function') {
         map.touchZoomRotate.disableRotation();
       }
 
       updateBearingButton();
       applyRasterTheme();
-
       await loadFeatures();
-
       map.resize();
     });
 
