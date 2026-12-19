@@ -15,6 +15,16 @@
     #map { height: calc(100vh - 58px); width: 100%; background: #d4d4d8; }
     #map .leaflet-tile-pane { filter: grayscale(85%) contrast(92%) brightness(96%); }
     #map.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) grayscale(65%) brightness(88%) contrast(95%); }
+    .popup-card { max-width: 300px; color: #0f172a; }
+    .popup-img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: block;
+      background: #e2e8f0;
+    }
     .popup-link { display: inline-block; margin-top: 8px; background: #0ea5e9; color: #fff !important; padding: 6px 10px; border-radius: 5px; text-decoration: none; }
     .map-label {
       background: rgba(15, 23, 42, 0.88);
@@ -70,6 +80,11 @@
     const layer = L.layerGroup().addTo(map);
     let features = [];
 
+    function getPostId(url) {
+      const m = (url || '').match(/t\.me\/[^/]+\/(\d+)/);
+      return m ? m[1] : '';
+    }
+
     function draw(cat) {
       layer.clearLayers();
       const list = cat === 'Усі' ? features : features.filter(f => f.properties.category === cat);
@@ -77,6 +92,12 @@
         const [lng, lat] = f.geometry.coordinates;
         const p = f.properties;
         const shortLabel = p.label || p.title || '';
+        const postId = getPostId(p.url);
+        const imgSrc = p.image || (postId ? `img/${postId}.jpg` : '');
+
+        const imgHtml = imgSrc
+          ? `<img class="popup-img" src="${imgSrc}?v=${Date.now().toString().slice(0,8)}" alt="${p.title || ''}" onerror="this.style.display='none'">`
+          : '';
 
         const marker = L.circleMarker([lat, lng], {
           radius: 8,
@@ -84,7 +105,15 @@
           color: '#fff',
           weight: 2,
           fillOpacity: 0.95
-        }).bindPopup(`<b>${p.title}</b><br><small>${p.category} • ${p.period}</small><br><p>${p.summary}</p><a class="popup-link" href="${p.url}" target="_blank">Читати в Telegram →</a>`);
+        }).bindPopup(`
+          <div class="popup-card">
+            ${imgHtml}
+            <b>${p.title}</b><br>
+            <small>${p.category || ''} ${p.period ? '• ' + p.period : ''}</small>
+            <p style="margin:6px 0 0;">${p.summary || ''}</p>
+            <a class="popup-link" href="${p.url}" target="_blank" rel="noopener">Читати в Telegram →</a>
+          </div>
+        `);
 
         if (shortLabel) {
           marker.bindTooltip(shortLabel, {
