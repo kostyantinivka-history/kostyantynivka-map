@@ -27,15 +27,16 @@
     }
     .popup-link { display: inline-block; margin-top: 8px; background: #0ea5e9; color: #fff !important; padding: 6px 10px; border-radius: 5px; text-decoration: none; }
     .map-label {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.45);
       border-radius: 4px;
       padding: 2px 6px;
       font-size: 11px;
       font-weight: bold;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
       white-space: nowrap;
+      pointer-events: none;
     }
     .map-label::before { display: none; }
   </style>
@@ -85,6 +86,19 @@
       return m ? m[1] : '';
     }
 
+    function getLabelConfig(p) {
+      // Ручной приоритет из properties, если захочешь задать в GeoJSON
+      if (p.labelDir === 'left') return { dir: 'left', offset: [-12, 0] };
+      if (p.labelDir === 'top') return { dir: 'top', offset: [0, -12] };
+      if (p.labelDir === 'bottom') return { dir: 'bottom', offset: [0, 12] };
+
+      // Разводим соседние школы по умолчанию
+      if (p.label === 'СШРМ №2') return { dir: 'left', offset: [-12, -2] };
+      if (p.label === 'НСШ №10') return { dir: 'right', offset: [12, 2] };
+
+      return { dir: 'right', offset: [12, 0] };
+    }
+
     function draw(cat) {
       layer.clearLayers();
       const list = cat === 'Усі' ? features : features.filter(f => f.properties.category === cat);
@@ -116,14 +130,16 @@
         `);
 
         if (shortLabel) {
+          const cfg = getLabelConfig(p);
           marker.bindTooltip(shortLabel, {
             permanent: true,
-            direction: 'right',
-            offset: [10, 0],
+            direction: cfg.dir,
+            offset: cfg.offset,
             className: 'map-label'
           });
         }
 
+        marker.on('mouseover', () => marker.openTooltip());
         marker.addTo(layer);
       });
     }
