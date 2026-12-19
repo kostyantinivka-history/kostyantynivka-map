@@ -12,8 +12,9 @@
     .btns { display: flex; gap: 6px; flex-wrap: wrap; }
     button { background: #334155; color: #fff; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
     button.active { background: #eab308; color: #000; border-color: #eab308; font-weight: bold; }
-    #map { height: calc(100vh - 58px); width: 100%; }
-    #map.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%); }
+    #map { height: calc(100vh - 58px); width: 100%; background: #d4d4d8; }
+    #map .leaflet-tile-pane { filter: grayscale(85%) contrast(92%) brightness(96%); }
+    #map.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) grayscale(65%) brightness(88%) contrast(95%); }
     .popup-link { display: inline-block; margin-top: 8px; background: #0ea5e9; color: #fff !important; padding: 6px 10px; border-radius: 5px; text-decoration: none; }
   </style>
 </head>
