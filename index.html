@@ -17,7 +17,7 @@
       overflow: hidden;
     }
     header {
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.96);
       border-bottom: 1px solid #334155;
       padding: 10px 16px;
       display: flex;
@@ -26,8 +26,17 @@
       justify-content: space-between;
       gap: 10px;
       z-index: 1000;
+      transition: transform 0.2s ease;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    body.clean-mode header {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
     .brand h1 { font-size: 16px; font-weight: 700; color: #f8fafc; }
     .brand span { font-size: 12px; color: #94a3b8; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -41,203 +50,4 @@
       cursor: pointer;
       transition: 0.15s;
     }
-    button:hover { background: #334155; }
-    button.active {
-      background: #eab308;
-      color: #0f172a;
-      border-color: #eab308;
-      font-weight: 600;
-    }
-    #map { flex: 1; width: 100%; }
-    .leaflet-popup-content-wrapper {
-      background: #1e293b;
-      color: #f1f5f9;
-      border-radius: 10px;
-      border: 1px solid #475569;
-    }
-    .leaflet-popup-tip { background: #1e293b; }
-    .popup-card { max-width: 280px; }
-    .popup-meta {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 6px;
-      font-size: 11px;
-    }
-    .badge {
-      background: #334155;
-      color: #fde047;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
-    .popup-card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; }
-    .popup-card p { font-size: 12.5px; line-height: 1.45; color: #cbd5e1; margin-bottom: 10px; }
-    .popup-link {
-      display: inline-block;
-      background: #0ea5e9;
-      color: #fff !important;
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .popup-link:hover { background: #0284c7; }
-    #toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: #052e16;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      display: none;
-      z-index: 2000;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">
-      <div>
-        <h1>🇺🇦 Костянтинівка Історична</h1>
-        <span>@konstantinowka1941 • інтерактивна мапа публікацій</span>
-      </div>
-    </div>
-    <div class="controls">
-      <div id="filters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-      <button id="coordBtn" title="Клік по мапі скопіює координати для posts.geojson">📍 Копіювати координати</button>
-      <button id="themeBtn" title="Змінити тему мапи">☀️ Світла мапа</button>
-    </div>
-  </header>
-
-  <div id="map"></div>
-  <div id="toast"></div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const map = L.map('map').setView([48.5269, 37.7069], 13);
-
-    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19
-    }).addTo(map);
-
-    const lightTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19
-    });
-
-    let isDark = true;
-    document.getElementById('themeBtn').addEventListener('click', (e) => {
-      if (isDark) {
-        map.removeLayer(darkTiles);
-        lightTiles.addTo(map);
-        e.target.textContent = '🌙 Темна мапа';
-      } else {
-        map.removeLayer(lightTiles);
-        darkTiles.addTo(map);
-        e.target.textContent = '☀️ Світла мапа';
-      }
-      isDark = !isDark;
-    });
-
-    // Режим копирования координат для posts.geojson
-    let coordMode = false;
-    const coordBtn = document.getElementById('coordBtn');
-    const toast = document.getElementById('toast');
-
-    function showToast(text) {
-      toast.textContent = text;
-      toast.style.display = 'block';
-      setTimeout(() => toast.style.display = 'none', 2500);
-    }
-
-    coordBtn.addEventListener('click', () => {
-      coordMode = !coordMode;
-      coordBtn.classList.toggle('active', coordMode);
-      map.getContainer().style.cursor = coordMode ? 'crosshair' : '';
-      if (coordMode) showToast('Клікніть по мапі, щоб скопіювати [довгота, широта]');
-    });
-
-    map.on('click', (e) => {
-      if (!coordMode) return;
-      const lng = e.latlng.lng.toFixed(5);
-      const lat = e.latlng.lat.toFixed(5);
-      const pair = `[${lng}, ${lat}]`;
-      navigator.clipboard.writeText(pair).then(() => {
-        showToast(`Скопійовано: ${pair}`);
-      });
-    });
-
-    // Загрузка точек из posts.geojson
-    let allFeatures = [];
-    const markersLayer = L.layerGroup().addTo(map);
-
-    function renderMarkers(category) {
-      markersLayer.clearLayers();
-      const filtered = category === 'Усі'
-        ? allFeatures
-        : allFeatures.filter(f => f.properties.category === category);
-
-      filtered.forEach(feature => {
-        const [lng, lat] = feature.geometry.coordinates;
-        const p = feature.properties;
-
-        const marker = L.circleMarker([lat, lng], {
-          radius: 9,
-          fillColor: '#eab308',
-          color: '#0f172a',
-          weight: 2,
-          fillOpacity: 0.95
-        });
-
-        marker.bindPopup(`
-          <div class="popup-card">
-            <div class="popup-meta">
-              <span class="badge">${p.category || 'Історія'}</span>
-              <span class="badge">${p.period || ''}</span>
-            </div>
-            <h3>${p.title}</h3>
-            <p>${p.summary}</p>
-            <a class="popup-link" href="${p.url}" target="_blank" rel="noopener">Читати пост у Telegram →</a>
-          </div>
-        `);
-        marker.addTo(markersLayer);
-      });
-    }
-
-    function buildFilters(features) {
-      const container = document.getElementById('filters');
-      const categories = ['Усі', ...new Set(features.map(f => f.properties.category).filter(Boolean))];
-      categories.forEach((cat, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'filter-btn' + (idx === 0 ? ' active' : '');
-        btn.textContent = cat;
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          renderMarkers(cat);
-        });
-        container.appendChild(btn);
-      });
-    }
-
-    fetch('posts.geojson')
-      .then(r => r.json())
-      .then(data => {
-        allFeatures = data.features || [];
-        buildFilters(allFeatures);
-        renderMarkers('Усі');
-      })
-      .catch(err => {
-        showToast('Не вдалося завантажити posts.geojson');
-        console.error(err);
-      });
-  </script>
-</body>
-</html>
+    button:hover { background
