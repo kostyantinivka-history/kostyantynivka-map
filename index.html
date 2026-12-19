@@ -927,9 +927,10 @@
     });
 
     map.on('load', async () => {
-      // Pinch-to-zoom remains available on touch screens, but pinch rotation is disabled.
-      if (map.touchZoomRotate && typeof map.touchZoomRotate.disableRotation === 'function') {
-        map.touchZoomRotate.disableRotation();
+      // Дозволяємо поворот карти жестом двох пальців на сенсорних екранах.
+      // Масштабування двома пальцями також залишається доступним.
+      if (map.touchZoomRotate && typeof map.touchZoomRotate.enableRotation === 'function') {
+        map.touchZoomRotate.enableRotation();
       }
 
       updateBearingButton();
