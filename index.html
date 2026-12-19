@@ -6,12 +6,11 @@
   <meta name="theme-color" content="#1e293b" />
   <meta name="description" content="Інтерактивна історична мапа шкіл та інших об'єктів Костянтинівки." />
   <title>Костянтинівка Історична — Мапа</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 
   <link
     rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin=""
+    href="https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.css"
   />
 
   <style>
@@ -21,10 +20,13 @@
       --header-border: #334155;
       --button-bg: #334155;
       --button-border: #475569;
+      --button-hover: #475569;
       --button-active: #eab308;
       --map-bg: #e4e6df;
       --text-main: #ffffff;
       --text-muted: #cbd5e1;
+      --focus: #facc15;
+      --status-bg: rgba(15, 23, 42, 0.86);
     }
 
     * {
@@ -50,7 +52,7 @@
 
     header {
       position: relative;
-      z-index: 1000;
+      z-index: 10;
       display: flex;
       flex: 0 0 auto;
       flex-wrap: wrap;
@@ -80,7 +82,8 @@
       gap: 6px;
     }
 
-    #filters {
+    #filters,
+    .rotate-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -89,7 +92,7 @@
 
     button {
       min-height: 34px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border: 1px solid var(--button-border);
       border-radius: 7px;
       background: var(--button-bg);
@@ -103,11 +106,11 @@
     }
 
     button:hover {
-      background: #475569;
+      background: var(--button-hover);
     }
 
     button:focus-visible {
-      outline: 2px solid #facc15;
+      outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
 
@@ -124,27 +127,84 @@
       width: 100%;
       min-height: 0;
       background: var(--map-bg);
+      isolation: isolate;
     }
 
-    /*
-      Легке приглушення кольорів наближає підкладку до спокійної
-      сіро-зеленої гами RuinsMap, але не знебарвлює карту повністю.
-    */
-    #map .leaflet-tile-pane {
-      filter: saturate(0.72) contrast(0.96) brightness(1.035);
-    }
-
-    #map.dark .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) grayscale(30%) brightness(88%) contrast(92%);
-    }
-
-    .leaflet-container {
-      background: var(--map-bg);
+    .maplibregl-map {
       font-family: Arial, Helvetica, sans-serif;
     }
 
-    .leaflet-control-attribution {
-      font-size: 10px !important;
+    .maplibregl-ctrl-group {
+      overflow: hidden;
+      border-radius: 7px !important;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.28) !important;
+    }
+
+    .maplibregl-ctrl button {
+      min-height: 29px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fff;
+      color: #0f172a;
+    }
+
+    .maplibregl-ctrl button:hover {
+      background: #f1f5f9;
+    }
+
+    .maplibregl-ctrl-attrib {
+      font-size: 10px;
+    }
+
+    .maplibregl-ctrl-scale {
+      border-color: #475569;
+      background: rgba(255, 255, 255, 0.86);
+      color: #0f172a;
+      font-size: 10px;
+    }
+
+    .map-label {
+      display: block;
+      max-width: 220px;
+      padding: 2px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.91);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .maplibregl-marker {
+      pointer-events: none;
+    }
+
+    #mapStatus {
+      position: absolute;
+      z-index: 5;
+      left: 12px;
+      bottom: 28px;
+      max-width: min(80vw, 360px);
+      padding: 5px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 5px;
+      background: var(--status-bg);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    #mapStatus.visible {
+      opacity: 1;
     }
 
     .popup-card {
@@ -200,47 +260,15 @@
       background: #0369a1;
     }
 
-    .map-label {
-      padding: 2px 6px;
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      border-radius: 4px;
-      background: rgba(15, 23, 42, 0.91);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      pointer-events: none;
+    .maplibregl-popup-content {
+      padding: 12px 14px;
+      border-radius: 8px;
     }
 
-    .map-label::before {
-      display: none;
-    }
-
-    #mapStatus {
-      position: absolute;
-      z-index: 800;
-      left: 12px;
-      bottom: 28px;
-      max-width: min(80vw, 360px);
-      padding: 5px 8px;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      border-radius: 5px;
-      background: rgba(15, 23, 42, 0.78);
-      color: #fff;
-      font-size: 11px;
-      line-height: 1.3;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 160ms ease;
-    }
-
-    #mapStatus.visible {
-      opacity: 1;
-    }
-
-    .leaflet-control-zoom a {
-      color: #0f172a !important;
+    .maplibregl-popup-close-button {
+      width: 26px;
+      height: 26px;
+      font-size: 19px;
     }
 
     @media (max-width: 760px) {
@@ -269,6 +297,21 @@
       }
     }
 
+    @media (max-width: 420px) {
+      .header-controls {
+        gap: 5px;
+      }
+
+      .rotate-controls {
+        gap: 4px;
+      }
+
+      .rotate-controls button {
+        padding-right: 7px;
+        padding-left: 7px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       button,
       #mapStatus {
@@ -284,7 +327,13 @@
 
     <div class="header-controls">
       <span id="filters" aria-label="Фільтр за категоріями"></span>
-      <button id="resetBearingBtn" type="button" title="Повернути карту на північ">🧭 0°</button>
+
+      <div class="rotate-controls" aria-label="Керування поворотом карти">
+        <button id="rotateLeftBtn" type="button" title="Повернути карту ліворуч на 15 градусів">↶ 15°</button>
+        <button id="rotateRightBtn" type="button" title="Повернути карту праворуч на 15 градусів">↷ 15°</button>
+        <button id="resetBearingBtn" type="button" title="Повернути карту на північ">🧭 0°</button>
+      </div>
+
       <button id="coordBtn" type="button" aria-pressed="false">📍 Координати</button>
       <button id="themeBtn" type="button" aria-pressed="false">🌙 Темна мапа</button>
     </div>
@@ -294,20 +343,14 @@
     <div id="mapStatus" role="status" aria-live="polite"></div>
   </main>
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""
-  ></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.min.js"></script>
-
-  <script>
+  <script type="module">
     'use strict';
 
-    // Якщо згодом отримаєте власний CARTO API key, вставте його сюди.
-    // Порожнє значення залишає поточний безключовий сервер тайлів OSM.DE.
-    // Не використовуйте чужий ключ. Для публічного GitHub Pages ключ буде
-    // видимий у браузері, тому за можливості обмежте його доменом сайту.
+    import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.mjs';
+
+    // Зберігаємо той самий вибір підкладки, що й у попередній версії проєкту.
+    // Якщо CARTO_API_KEY порожній, використовується OSM.DE без API-ключа.
+    // Публічний ключ CARTO буде видимий відвідувачам GitHub Pages.
     const CARTO_API_KEY = '';
 
     const TILE_URL = CARTO_API_KEY.trim()
@@ -315,8 +358,37 @@
       : 'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
 
     const TILE_ATTRIBUTION = CARTO_API_KEY.trim()
-      ? '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-      : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://tile.openstreetmap.de/" target="_blank" rel="noopener">OSM.DE tiles</a>';
+      ? '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>'
+      : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://tile.openstreetmap.de/" target="_blank" rel="noopener noreferrer">OSM.DE tiles</a>';
+
+    const CONFIG = Object.freeze({
+      center: [37.7069, 48.5269],
+      zoom: 13,
+      minZoom: 0,
+      maxZoom: 19,
+      tileUrl: TILE_URL,
+      tileAttribution: TILE_ATTRIBUTION,
+      sourceId: 'historical-objects',
+      pointLayerId: 'historical-points',
+      baseLayerId: 'osm-base',
+      rotationStep: 15
+    });
+
+    const LIGHT_RASTER_PAINT = Object.freeze({
+      'raster-brightness-max': 0.5,
+      'raster-brightness-min': 0.1,
+      'raster-saturation': -0.6,
+      'raster-contrast': 0.5,
+      'raster-fade-duration': 0
+    });
+
+    const DARK_RASTER_PAINT = Object.freeze({
+      'raster-brightness-max': 0.34,
+      'raster-brightness-min': 0.02,
+      'raster-saturation': -0.85,
+      'raster-contrast': 0.25,
+      'raster-fade-duration': 0
+    });
 
     const mapElement = document.getElementById('map');
     const mapStatus = document.getElementById('mapStatus');
@@ -324,11 +396,17 @@
     const themeButton = document.getElementById('themeBtn');
     const coordButton = document.getElementById('coordBtn');
     const resetBearingButton = document.getElementById('resetBearingBtn');
+    const rotateLeftButton = document.getElementById('rotateLeftBtn');
+    const rotateRightButton = document.getElementById('rotateRightBtn');
 
-    let darkMode = false;
     let coordinateMode = false;
+    let darkMode = false;
     let features = [];
+    let currentCategory = 'Усі';
     let statusTimer = null;
+    let activePopup = null;
+    let hoveredFeatureId = null;
+    const labelMarkers = [];
 
     function showStatus(message, persistent = false) {
       mapStatus.textContent = message;
@@ -340,86 +418,102 @@
       }
 
       if (!persistent) {
-        statusTimer = setTimeout(() => {
+        statusTimer = window.setTimeout(() => {
           mapStatus.classList.remove('visible');
         }, 2600);
       }
     }
 
-    const map = L.map('map', {
-      rotate: true,
-      rotateControl: true,
-      shiftKeyRotate: true,
-      pitchDrag: false,
-      touchRotate: false,
-      inertia: false,
-      zoomAnimation: false,
-      fadeAnimation: false,
-      markerZoomAnimation: false,
-      preferCanvas: true,
-      zoomSnap: 1,
-      zoomDelta: 1,
-      wheelDebounceTime: 40,
-      wheelPxPerZoomLevel: 90
-    }).setView([48.5269, 37.7069], 13);
-
-    const tileLayer = L.tileLayer(TILE_URL, {
-      attribution: TILE_ATTRIBUTION,
-      minZoom: 0,
-      maxZoom: 19,
-      maxNativeZoom: 19,
-      tileSize: 256,
-      keepBuffer: 2,
-      updateWhenIdle: false,
-      updateWhenZooming: false,
-      updateInterval: 150,
-      crossOrigin: true
-    }).addTo(map);
-
-    tileLayer.on('loading', () => showStatus('Завантаження карти…', true));
-    tileLayer.on('load', () => {
+    function hideStatus() {
       mapStatus.classList.remove('visible');
       if (statusTimer) {
         clearTimeout(statusTimer);
         statusTimer = null;
       }
-    });
-    tileLayer.on('tileerror', () => {
-      showStatus('Не вдалося завантажити частину тайлів. Перевірте з’єднання.', false);
-    });
-
-    L.control.scale({
-      imperial: false,
-      metric: true,
-      maxWidth: 120
-    }).addTo(map);
-
-    const markerRenderer = L.canvas({ padding: 0.5 });
-    const markersLayer = L.layerGroup().addTo(map);
-
-    function getPostId(url) {
-      const match = String(url || '').match(/t\.me\/[^/]+\/(\d+)/i);
-      return match ? match[1] : '';
     }
 
-    function getLabelConfig(properties) {
-      if (properties.labelDir === 'left') {
-        return { direction: 'left', offset: [-12, 0] };
-      }
-      if (properties.labelDir === 'top') {
-        return { direction: 'top', offset: [0, -12] };
-      }
-      if (properties.labelDir === 'bottom') {
-        return { direction: 'bottom', offset: [0, 12] };
-      }
-      if (properties.label === 'СШРМ №2') {
-        return { direction: 'left', offset: [-12, -2] };
-      }
-      if (properties.label === 'НСШ №10') {
-        return { direction: 'right', offset: [12, 2] };
-      }
-      return { direction: 'right', offset: [12, 0] };
+    function normalizeBearing(value) {
+      return ((value % 360) + 360) % 360;
     }
+
+    function updateBearingButton() {
+      const bearing = Math.round(normalizeBearing(map.getBearing())) % 360;
+      resetBearingButton.textContent = `🧭 ${bearing}°`;
+      resetBearingButton.setAttribute('aria-label', `Повернути на північ. Поточний кут: ${bearing} градусів.`);
+    }
+
+    function rotateBy(degrees) {
+      const nextBearing = map.getBearing() + degrees;
+      map.rotateTo(nextBearing, {
+        duration: 140,
+        easing: (t) => t
+      });
+    }
+
+    function applyRasterTheme() {
+      if (!map.getLayer(CONFIG.baseLayerId)) return;
+      const paint = darkMode ? DARK_RASTER_PAINT : LIGHT_RASTER_PAINT;
+      for (const [property, value] of Object.entries(paint)) {
+        map.setPaintProperty(CONFIG.baseLayerId, property, value);
+      }
+    }
+
+    const map = new maplibregl.Map({
+      container: mapElement,
+      style: {
+        version: 8,
+        sources: {
+          osm: {
+            type: 'raster',
+            tiles: [CONFIG.tileUrl],
+            tileSize: 256,
+            attribution: CONFIG.tileAttribution,
+            maxzoom: CONFIG.maxZoom
+          }
+        },
+        layers: [
+          {
+            id: CONFIG.baseLayerId,
+            type: 'raster',
+            source: 'osm',
+            paint: { ...LIGHT_RASTER_PAINT }
+          }
+        ]
+      },
+      center: CONFIG.center,
+      zoom: CONFIG.zoom,
+      minZoom: CONFIG.minZoom,
+      maxZoom: CONFIG.maxZoom,
+      bearing: 0,
+      pitch: 0,
+      maxPitch: 0,
+      dragRotate: false,
+      touchPitch: false,
+      rollEnabled: false,
+      touchZoomRotate: true,
+      // Вимикає інерційний рух карти після жесту.
+      reduceMotion: true,
+      dragPan: true,
+      renderWorldCopies: false,
+      fadeDuration: 0,
+      attributionControl: { compact: true }
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({
+        showZoom: true,
+        showCompass: false
+      }),
+      'top-right'
+    );
+
+    map.addControl(
+      new maplibregl.ScaleControl({
+        maxWidth: 120,
+        unit: 'metric'
+      }),
+      'bottom-left'
+    );
 
     function safeHttpUrl(value) {
       if (typeof value !== 'string' || !value.trim()) return '';
@@ -433,7 +527,18 @@
       }
     }
 
-    function createPopup(properties) {
+    function getPostId(url) {
+      const match = String(url || '').match(/t\.me\/[^/]+\/(\d+)/i);
+      return match ? match[1] : '';
+    }
+
+    function getImageSource(properties) {
+      const postId = getPostId(properties.url);
+      const imageSource = properties.image || (postId ? `img/${postId}.jpg` : '');
+      return safeHttpUrl(imageSource);
+    }
+
+    function createPopupContent(properties) {
       const card = document.createElement('div');
       card.className = 'popup-card';
 
@@ -453,19 +558,15 @@
         card.appendChild(meta);
       }
 
-      const postId = getPostId(properties.url);
-      const imageSource = properties.image || (postId ? `img/${postId}.jpg` : '');
-
+      const imageSource = getImageSource(properties);
       if (imageSource) {
         const image = document.createElement('img');
         image.className = 'popup-img';
-        image.src = imageSource;
         image.alt = properties.title || properties.label || 'Історичне фото';
         image.loading = 'lazy';
         image.decoding = 'async';
-        image.onerror = () => {
-          image.remove();
-        };
+        image.dataset.src = imageSource;
+        image.onerror = () => image.remove();
         card.appendChild(image);
       }
 
@@ -490,60 +591,96 @@
       return card;
     }
 
-    function draw(category) {
-      markersLayer.clearLayers();
+    function openFeaturePopup(feature, lngLat) {
+      if (!feature || !feature.properties) return;
 
-      const visibleFeatures = category === 'Усі'
-        ? features
-        : features.filter((feature) => {
-            return feature.properties && feature.properties.category === category;
-          });
+      if (activePopup) {
+        activePopup.remove();
+        activePopup = null;
+      }
 
-      visibleFeatures.forEach((feature) => {
-        if (!feature || !feature.geometry || feature.geometry.type !== 'Point') return;
-        if (!Array.isArray(feature.geometry.coordinates) || feature.geometry.coordinates.length < 2) return;
-
-        const longitude = Number(feature.geometry.coordinates[0]);
-        const latitude = Number(feature.geometry.coordinates[1]);
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-
-        const properties = feature.properties || {};
-        const shortLabel = properties.label || properties.title || '';
-
-        const marker = L.circleMarker([latitude, longitude], {
-          renderer: markerRenderer,
-          radius: 7.5,
-          fillColor: '#ef4444',
-          color: '#ffffff',
-          weight: 2,
-          opacity: 1,
-          fillOpacity: 0.96
-        });
-
-        marker.bindPopup(createPopup(properties), {
-          maxWidth: 320,
-          minWidth: 190,
-          closeButton: true,
-          autoPan: true
-        });
-
-        if (shortLabel) {
-          const labelConfig = getLabelConfig(properties);
-          marker.bindTooltip(String(shortLabel), {
-            permanent: true,
-            direction: labelConfig.direction,
-            offset: labelConfig.offset,
-            className: 'map-label',
-            opacity: 1
-          });
-        }
-
-        marker.on('mouseover', () => marker.setStyle({ radius: 9, weight: 2.5 }));
-        marker.on('mouseout', () => marker.setStyle({ radius: 7.5, weight: 2 }));
-        marker.addTo(markersLayer);
+      const popup = new maplibregl.Popup({
+        maxWidth: '320px',
+        closeButton: true,
+        closeOnClick: true,
+        focusAfterOpen: false
       });
 
-      showStatus(`Об’єктів на карті: ${visibleFeatures.length}`);
+      popup
+        .setLngLat(lngLat)
+        .setDOMContent(createPopupContent(feature.properties));
+
+      // Фотографія починає завантажуватися лише після відкриття конкретного вікна.
+      popup.on('open', () => {
+        const lazyImage = popup.getElement()?.querySelector('img[data-src]');
+        if (lazyImage) {
+          lazyImage.src = lazyImage.dataset.src;
+          delete lazyImage.dataset.src;
+        }
+      });
+
+      popup.addTo(map);
+      activePopup = popup;
+
+      popup.on('close', () => {
+        if (activePopup === popup) activePopup = null;
+      });
+    }
+
+    function getLabelConfig(properties) {
+      if (properties.labelDir === 'left') {
+        return { anchor: 'right', offset: [-12, 0] };
+      }
+      if (properties.labelDir === 'top') {
+        return { anchor: 'bottom', offset: [0, -12] };
+      }
+      if (properties.labelDir === 'bottom') {
+        return { anchor: 'top', offset: [0, 12] };
+      }
+      if (properties.label === 'СШРМ №2') {
+        return { anchor: 'right', offset: [-12, -2] };
+      }
+      if (properties.label === 'НСШ №10') {
+        return { anchor: 'left', offset: [12, 2] };
+      }
+      return { anchor: 'left', offset: [12, 0] };
+    }
+
+    function createLabelMarkers() {
+      for (const item of labelMarkers) {
+        item.marker.remove();
+      }
+      labelMarkers.length = 0;
+
+      features.forEach((feature) => {
+        if (!feature || !feature.geometry || feature.geometry.type !== 'Point') return;
+        const coordinates = feature.geometry.coordinates;
+        if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+
+        const properties = feature.properties || {};
+        const label = properties.label || properties.title || '';
+        if (!label) return;
+
+        const longitude = Number(coordinates[0]);
+        const latitude = Number(coordinates[1]);
+        if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
+
+        const labelElement = document.createElement('div');
+        labelElement.className = 'map-label';
+        labelElement.textContent = String(label);
+        labelElement.setAttribute('aria-hidden', 'true');
+
+        const marker = new maplibregl.Marker({
+          element: labelElement,
+          ...getLabelConfig(properties),
+          rotationAlignment: 'viewport',
+          pitchAlignment: 'viewport'
+        })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+
+        labelMarkers.push({ marker, feature });
+      });
     }
 
     function setActiveFilter(activeButton) {
@@ -552,6 +689,30 @@
         button.classList.toggle('active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
       });
+    }
+
+    function draw(category) {
+      currentCategory = category;
+
+      const filter = category === 'Усі'
+        ? null
+        : ['==', ['get', 'category'], category];
+
+      if (map.getLayer(CONFIG.pointLayerId)) {
+        map.setFilter(CONFIG.pointLayerId, filter);
+      }
+
+      labelMarkers.forEach(({ marker, feature }) => {
+        const featureCategory = feature.properties?.category;
+        const isVisible = category === 'Усі' || featureCategory === category;
+        marker.getElement().style.display = isVisible ? '' : 'none';
+      });
+
+      const visibleCount = features.filter((feature) => {
+        return category === 'Усі' || feature.properties?.category === category;
+      }).length;
+
+      showStatus(`Об’єктів на карті: ${visibleCount}`);
     }
 
     function buildFilters() {
@@ -583,45 +744,20 @@
       });
     }
 
-    resetBearingButton.addEventListener('click', () => {
-      if (typeof map.resetNorthPitch === 'function') {
-        map.resetNorthPitch({ animate: false });
-      } else {
-        if (typeof map.setBearing === 'function') map.setBearing(0);
-        if (typeof map.setPitch === 'function') map.setPitch(0);
-      }
-      resetBearingButton.textContent = '🧭 0°';
-    });
-
-    map.on('rotate', () => {
-      if (typeof map.getBearing === 'function') {
-        const bearing = Math.round(map.getBearing());
-        resetBearingButton.textContent = `🧭 ${bearing}°`;
-      }
-    });
-
-    themeButton.addEventListener('click', () => {
-      darkMode = !darkMode;
-      mapElement.classList.toggle('dark', darkMode);
-      themeButton.textContent = darkMode ? '☀️ Світла мапа' : '🌙 Темна мапа';
-      themeButton.setAttribute('aria-pressed', String(darkMode));
-    });
-
-    coordButton.addEventListener('click', () => {
-      coordinateMode = !coordinateMode;
+    function setCoordinateMode(enabled) {
+      coordinateMode = enabled;
       coordButton.classList.toggle('active', coordinateMode);
       coordButton.setAttribute('aria-pressed', String(coordinateMode));
+
       showStatus(
         coordinateMode
           ? 'Натисніть на карту, щоб скопіювати координати.'
           : 'Режим координат вимкнено.'
       );
-    });
+    }
 
-    map.on('click', async (event) => {
-      if (!coordinateMode) return;
-
-      const coordinatePair = `[${event.latlng.lng.toFixed(5)}, ${event.latlng.lat.toFixed(5)}]`;
+    async function copyCoordinates(lng, lat) {
+      const coordinatePair = `[${Number(lng).toFixed(5)}, ${Number(lat).toFixed(5)}]`;
 
       try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -634,10 +770,8 @@
         window.prompt('Скопіюйте координати:', coordinatePair);
       }
 
-      coordinateMode = false;
-      coordButton.classList.remove('active');
-      coordButton.setAttribute('aria-pressed', 'false');
-    });
+      setCoordinateMode(false);
+    }
 
     async function loadFeatures() {
       try {
@@ -650,20 +784,196 @@
         }
 
         const data = await response.json();
-        if (!data || !Array.isArray(data.features)) {
-          throw new Error('Файл не містить масив features.');
+
+        if (
+          !data ||
+          data.type !== 'FeatureCollection' ||
+          !Array.isArray(data.features)
+        ) {
+          throw new Error('Файл не містить коректної GeoJSON FeatureCollection.');
         }
 
-        features = data.features;
+        features = data.features.filter((feature) => {
+          if (!feature || !feature.geometry || feature.geometry.type !== 'Point') {
+            return false;
+          }
+
+          const coordinates = feature.geometry.coordinates;
+
+          return Array.isArray(coordinates)
+            && coordinates.length >= 2
+            && Number.isFinite(Number(coordinates[0]))
+            && Number.isFinite(Number(coordinates[1]));
+        });
+
+        map.addSource(CONFIG.sourceId, {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features
+          },
+          generateId: true
+        });
+
+        map.addLayer({
+          id: CONFIG.pointLayerId,
+          type: 'circle',
+          source: CONFIG.sourceId,
+          paint: {
+            'circle-radius': [
+              'case',
+              ['boolean', ['feature-state', 'hover'], false],
+              9,
+              7.5
+            ],
+            'circle-color': '#ef4444',
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': [
+              'case',
+              ['boolean', ['feature-state', 'hover'], false],
+              2.5,
+              2
+            ],
+            'circle-opacity': 1,
+            'circle-stroke-opacity': 1
+          }
+        });
+
+        createLabelMarkers();
         buildFilters();
         draw('Усі');
+
       } catch (error) {
         console.error('Не вдалося завантажити posts.geojson:', error);
         showStatus('Не вдалося завантажити posts.geojson. Перевірте файл у GitHub.', true);
       }
     }
 
-    loadFeatures();
+    rotateLeftButton.addEventListener('click', () => {
+      rotateBy(-CONFIG.rotationStep);
+    });
+
+    rotateRightButton.addEventListener('click', () => {
+      rotateBy(CONFIG.rotationStep);
+    });
+
+    resetBearingButton.addEventListener('click', () => {
+      map.rotateTo(0, {
+        duration: 180,
+        easing: (t) => t
+      });
+    });
+
+    map.on('rotate', updateBearingButton);
+    map.on('moveend', updateBearingButton);
+
+    themeButton.addEventListener('click', () => {
+      darkMode = !darkMode;
+
+      applyRasterTheme();
+
+      themeButton.textContent = darkMode
+        ? '☀️ Світла мапа'
+        : '🌙 Темна мапа';
+
+      themeButton.setAttribute('aria-pressed', String(darkMode));
+      mapElement.classList.toggle('dark', darkMode);
+    });
+
+    coordButton.addEventListener('click', () => {
+      setCoordinateMode(!coordinateMode);
+    });
+
+    map.on('click', (event) => {
+      if (coordinateMode) {
+        copyCoordinates(event.lngLat.lng, event.lngLat.lat);
+        return;
+      }
+
+      const renderedFeatures = map.queryRenderedFeatures(event.point, {
+        layers: [CONFIG.pointLayerId]
+      });
+
+      if (!renderedFeatures.length) {
+        if (activePopup) {
+          activePopup.remove();
+          activePopup = null;
+        }
+        return;
+      }
+
+      openFeaturePopup(renderedFeatures[0], event.lngLat);
+    });
+
+    map.on('mousemove', CONFIG.pointLayerId, (event) => {
+      map.getCanvas().style.cursor = 'pointer';
+
+      const feature = event.features && event.features[0];
+
+      if (!feature || feature.id === undefined || feature.id === null) {
+        return;
+      }
+
+      if (
+        hoveredFeatureId !== null &&
+        hoveredFeatureId !== feature.id
+      ) {
+        map.setFeatureState(
+          { source: CONFIG.sourceId, id: hoveredFeatureId },
+          { hover: false }
+        );
+      }
+
+      hoveredFeatureId = feature.id;
+
+      map.setFeatureState(
+        { source: CONFIG.sourceId, id: hoveredFeatureId },
+        { hover: true }
+      );
+    });
+
+    map.on('mouseleave', CONFIG.pointLayerId, () => {
+      map.getCanvas().style.cursor = '';
+
+      if (hoveredFeatureId !== null && map.getSource(CONFIG.sourceId)) {
+        map.setFeatureState(
+          { source: CONFIG.sourceId, id: hoveredFeatureId },
+          { hover: false }
+        );
+      }
+
+      hoveredFeatureId = null;
+    });
+
+    map.on('load', async () => {
+      // Масштабування двома пальцями залишається доступним,
+      // але обертання карти мультитачем вимкнено.
+      if (
+        map.touchZoomRotate &&
+        typeof map.touchZoomRotate.disableRotation === 'function'
+      ) {
+        map.touchZoomRotate.disableRotation();
+      }
+
+      updateBearingButton();
+      applyRasterTheme();
+
+      await loadFeatures();
+
+      map.resize();
+    });
+
+    map.on('idle', () => {
+      hideStatus();
+    });
+
+    map.on('error', (event) => {
+      if (event && event.error) {
+        console.warn('MapLibre:', event.error.message || event.error);
+      }
+    });
+
+    showStatus('Завантаження карти…', true);
   </script>
 </body>
 </html>
