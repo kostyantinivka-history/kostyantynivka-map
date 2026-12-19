@@ -16,6 +16,18 @@
     #map .leaflet-tile-pane { filter: grayscale(85%) contrast(92%) brightness(96%); }
     #map.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) grayscale(65%) brightness(88%) contrast(95%); }
     .popup-link { display: inline-block; margin-top: 8px; background: #0ea5e9; color: #fff !important; padding: 6px 10px; border-radius: 5px; text-decoration: none; }
+    .map-label {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: bold;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+    .map-label::before { display: none; }
   </style>
 </head>
 <body>
@@ -64,9 +76,26 @@
       list.forEach(f => {
         const [lng, lat] = f.geometry.coordinates;
         const p = f.properties;
-        L.circleMarker([lat, lng], { radius: 9, fillColor: '#ef4444', color: '#fff', weight: 2, fillOpacity: 0.95 })
-          .bindPopup(`<b>${p.title}</b><br><small>${p.category} • ${p.period}</small><br><p>${p.summary}</p><a class="popup-link" href="${p.url}" target="_blank">Читати в Telegram →</a>`)
-          .addTo(layer);
+        const shortLabel = p.label || p.title || '';
+
+        const marker = L.circleMarker([lat, lng], {
+          radius: 8,
+          fillColor: '#ef4444',
+          color: '#fff',
+          weight: 2,
+          fillOpacity: 0.95
+        }).bindPopup(`<b>${p.title}</b><br><small>${p.category} • ${p.period}</small><br><p>${p.summary}</p><a class="popup-link" href="${p.url}" target="_blank">Читати в Telegram →</a>`);
+
+        if (shortLabel) {
+          marker.bindTooltip(shortLabel, {
+            permanent: true,
+            direction: 'right',
+            offset: [10, 0],
+            className: 'map-label'
+          });
+        }
+
+        marker.addTo(layer);
       });
     }
 
