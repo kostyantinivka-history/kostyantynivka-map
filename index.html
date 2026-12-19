@@ -3,114 +3,91 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Костянтинівка Історична — Інтерактивна мапа</title>
+  <title>Костянтинівка Історична — Мапа</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #f1f5f9;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    header {
-      background: rgba(15, 23, 42, 0.96);
-      border-bottom: 1px solid #334155;
-      padding: 10px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 1000;
-    }
-    body.clean-mode header {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-    .brand h1 { font-size: 16px; font-weight: 700; color: #f8fafc; }
-    .brand span { font-size: 12px; color: #94a3b8; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    button, .filter-btn {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    button:hover { background: #334155; }
-    button.active {
-      background: #eab308;
-      color: #0f172a;
-      border-color: #eab308;
-      font-weight: 600;
-    }
-    #map { flex: 1; width: 100%; background: #e5e7eb; }
-    #map.dark-map .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
-    }
-    .leaflet-popup-content-wrapper {
-      background: #1e293b;
-      color: #f1f5f9;
-      border-radius: 10px;
-      border: 1px solid #475569;
-    }
-    .leaflet-popup-tip { background: #1e293b; }
-    .popup-card { max-width: 290px; }
-    .popup-meta { display: flex; gap: 6px; margin-bottom: 6px; font-size: 11px; }
-    .badge {
-      background: #334155;
-      color: #fde047;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
-    .popup-card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; }
-    .popup-card p { font-size: 12.5px; line-height: 1.45; color: #cbd5e1; margin-bottom: 10px; }
-    .popup-link {
-      display: inline-block;
-      background: #0ea5e9;
-      color: #fff !important;
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    #toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: #052e16;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      display: none;
-      z-index: 2000;
-    }
+    html, body { height: 100%; margin: 0; font-family: sans-serif; background: #0f172a; color: #fff; }
+    header { background: #1e293b; padding: 10px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #334155; }
+    h1 { margin: 0; font-size: 16px; }
+    .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    button { background: #334155; color: #fff; border: 1px solid #475569; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+    button.active { background: #eab308; color: #000; border-color: #eab308; font-weight: bold; }
+    #map { height: calc(100vh - 58px); width: 100%; }
+    #map.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%); }
+    .popup-link { display: inline-block; margin-top: 8px; background: #0ea5e9; color: #fff !important; padding: 6px 10px; border-radius: 5px; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <h1>🇺🇦 Костянтинівка Історична</h1>
-      <span>@konstantinowka1941 • інтерактивна мапа публікацій</span>
-    </div>
-    <div class="controls">
-      <div id="filters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-      <button id="coordBtn">📍 Копіювати координати</button>
+    <h1>🇺🇦 Костянтинівка Історична</h1>
+    <div class="btns">
+      <span id="filters" style="display:flex; gap:6px;"></span>
+      <button id="coordBtn">📍 Координати</button>
       <button id="themeBtn">🌙 Темна мапа</button>
-      <button
+    </div>
+  </header>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([48.5269, 37.7069], 13);
+    L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19
+    }).addTo(map);
+
+    let dark = false;
+    document.getElementById('themeBtn').onclick = (e) => {
+      dark = !dark;
+      document.getElementById('map').classList.toggle('dark', dark);
+      e.target.textContent = dark ? '☀️ Світла мапа' : '🌙 Темна мапа';
+    };
+
+    let coordMode = false;
+    document.getElementById('coordBtn').onclick = (e) => {
+      coordMode = !coordMode;
+      e.target.classList.toggle('active', coordMode);
+    };
+    map.on('click', (e) => {
+      if (!coordMode) return;
+      const pair = `[${e.latlng.lng.toFixed(5)}, ${e.latlng.lat.toFixed(5)}]`;
+      navigator.clipboard.writeText(pair);
+      alert('Скопійовано: ' + pair);
+    });
+
+    const layer = L.layerGroup().addTo(map);
+    let features = [];
+
+    function draw(cat) {
+      layer.clearLayers();
+      const list = cat === 'Усі' ? features : features.filter(f => f.properties.category === cat);
+      list.forEach(f => {
+        const [lng, lat] = f.geometry.coordinates;
+        const p = f.properties;
+        L.circleMarker([lat, lng], { radius: 9, fillColor: '#ef4444', color: '#fff', weight: 2, fillOpacity: 0.95 })
+          .bindPopup(`<b>${p.title}</b><br><small>${p.category} • ${p.period}</small><br><p>${p.summary}</p><a class="popup-link" href="${p.url}" target="_blank">Читати в Telegram →</a>`)
+          .addTo(layer);
+      });
+    }
+
+    fetch('posts.geojson')
+      .then(r => r.json())
+      .then(data => {
+        features = data.features || [];
+        const cats = ['Усі', ...new Set(features.map(f => f.properties.category).filter(Boolean))];
+        const box = document.getElementById('filters');
+        cats.forEach((c, i) => {
+          const b = document.createElement('button');
+          b.textContent = c;
+          if (i === 0) b.className = 'active';
+          b.onclick = () => {
+            box.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+            draw(c);
+          };
+          box.appendChild(b);
+        });
+        draw('Усі');
+      });
+  </script>
+</body>
+</html>
