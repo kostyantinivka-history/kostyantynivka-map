@@ -46,18 +46,31 @@
     <h1>🇺🇦 Костянтинівка Історична</h1>
     <div class="btns">
       <span id="filters" style="display:flex; gap:6px;"></span>
+      <button id="resetBearingBtn" title="Скинути поворот">🧭 0°</button>
       <button id="coordBtn">📍 Координати</button>
       <button id="themeBtn">🌙 Темна мапа</button>
     </div>
   </header>
   <div id="map"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.min.js"></script>
   <script>
-    const map = L.map('map').setView([48.5269, 37.7069], 13);
+    const map = L.map('map', {
+      rotate: true,
+      rotateControl: true,
+      shiftKeyRotate: true,
+      pitchDrag: true
+    }).setView([48.5269, 37.7069], 13);
+
     L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: 19
     }).addTo(map);
+
+    document.getElementById('resetBearingBtn').onclick = () => {
+      if (typeof map.setBearing === 'function') map.setBearing(0);
+      if (typeof map.setPitch === 'function') map.setPitch(0);
+    };
 
     let dark = false;
     document.getElementById('themeBtn').onclick = (e) => {
@@ -87,15 +100,11 @@
     }
 
     function getLabelConfig(p) {
-      // Ручной приоритет из properties, если захочешь задать в GeoJSON
       if (p.labelDir === 'left') return { dir: 'left', offset: [-12, 0] };
       if (p.labelDir === 'top') return { dir: 'top', offset: [0, -12] };
       if (p.labelDir === 'bottom') return { dir: 'bottom', offset: [0, 12] };
-
-      // Разводим соседние школы по умолчанию
       if (p.label === 'СШРМ №2') return { dir: 'left', offset: [-12, -2] };
       if (p.label === 'НСШ №10') return { dir: 'right', offset: [12, 2] };
-
       return { dir: 'right', offset: [12, 0] };
     }
 
