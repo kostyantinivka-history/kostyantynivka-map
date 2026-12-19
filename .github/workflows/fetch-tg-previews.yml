@@ -1,0 +1,77 @@
+name: Fetch Telegram Previews
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "posts.geojson"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download og:image previews from Telegram posts
+        run: |
+          python - <<'EOF'
+          import json, os, re, urllib.request
+
+          with open("posts.geojson", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          os.makedirs("img", exist_ok=True)
+          headers = {"User-Agent": "Mozilla/5.0"}
+          updated = False
+
+          for feat in data.get("features", []):
+              props = feat.get("properties", {})
+              url = props.get("url", "")
+              m = re.search(r"https?://t\.me/([^/]+)/(\d+)", url)
+              if not m:
+                  continue
+              channel, post_id = m.group(1), m.group(2)
+              embed_url = f"https://t.me/{channel}/{post_id}?embed=1"
+              try:
+                  req = urllib.request.Request(embed_url, headers=headers)
+                  html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+                  img_m = re.search(r'property="og:image"\s+content="([^"]+)"', html) or re.search(
+                      r'background-image:url\(\'([^\']+)\'\)', html
+                  )
+                  if not img_m:
+                      print(f"No preview for {url}")
+                      continue
+                  img_url = img_m.group(1).replace("&amp;", "&")
+                  out_path = f"img/{post_id}.jpg"
+                  img_req = urllib.request.Request(img_url, headers=headers)
+                  img_bytes = urllib.request.urlopen(img_req, timeout=20).read()
+                  with open(out_path, "wb") as out:
+                      out.write(img_bytes)
+                  props["image"] = out_path
+                  updated = True
+                  print(f"Saved {out_path} from {url}")
+              except Exception as e:
+                  print(f"Error for {url}: {e}")
+
+          if updated:
+              with open("posts.geojson", "w", encoding="utf-8") as f:
+                  json.dump(data, f, ensure_ascii=False, indent=2)
+                  f.write("\n")
+          EOF
+
+      - name: Commit previews
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add img posts.geojson
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: fetch Telegram post previews"
+            git push
+          fi
