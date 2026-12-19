@@ -59,12 +59,20 @@
       rotate: true,
       rotateControl: true,
       shiftKeyRotate: true,
-      pitchDrag: true
+      pitchDrag: true,
+      inertia: false,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+      wheelDebounceTime: 20,
+      wheelPxPerZoomLevel: 90
     }).setView([48.5269, 37.7069], 13);
 
     L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
-      maxZoom: 19
+      maxZoom: 19,
+      keepBuffer: 2,
+      updateWhenZooming: false
     }).addTo(map);
 
     document.getElementById('resetBearingBtn').onclick = () => {
