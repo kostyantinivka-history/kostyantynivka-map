@@ -5,10 +5,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.68642,
-          48.53392
-        ]
+        "coordinates": [37.68642, 48.53392]
       },
       "properties": {
         "label": "СШРМ №1",
@@ -23,10 +20,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.72097,
-          48.5258
-        ]
+        "coordinates": [37.72097, 48.5258]
       },
       "properties": {
         "label": "СШРМ №2",
@@ -42,10 +36,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.70579,
-          48.53438
-        ]
+        "coordinates": [37.70579, 48.53438]
       },
       "properties": {
         "label": "СШ №5",
@@ -61,10 +52,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.704297,
-          48.538459
-        ]
+        "coordinates": [37.704297, 48.538459]
       },
       "properties": {
         "label": "СШ №27",
@@ -80,10 +68,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.666262,
-          48.54912
-        ]
+        "coordinates": [37.666262, 48.54912]
       },
       "properties": {
         "label": "НСШ №16",
@@ -99,10 +84,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.726844,
-          48.525525
-        ]
+        "coordinates": [37.726844, 48.525525]
       },
       "properties": {
         "label": "НСШ №10",
@@ -118,10 +100,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.742153,
-          48.510223
-        ]
+        "coordinates": [37.742153, 48.510223]
       },
       "properties": {
         "label": "СШ №8",
@@ -137,10 +116,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.71598219164601,
-          48.50916865720898
-        ]
+        "coordinates": [37.71598219164601, 48.50916865720898]
       },
       "properties": {
         "label": "ВШ №6",
@@ -156,10 +132,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.73527257424356,
-          48.51229006151666
-        ]
+        "coordinates": [37.73527257424356, 48.51229006151666]
       },
       "properties": {
         "label": "СШ №15",
@@ -175,10 +148,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.687586,
-          48.539548
-        ]
+        "coordinates": [37.687586, 48.539548]
       },
       "properties": {
         "label": "СШ №19",
@@ -194,10 +164,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.678428,
-          48.519578
-        ]
+        "coordinates": [37.678428, 48.519578]
       },
       "properties": {
         "label": "СШ №7",
@@ -213,10 +180,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.6969,
-          48.516124
-        ]
+        "coordinates": [37.6969, 48.516124]
       },
       "properties": {
         "label": "Школа №3",
@@ -232,10 +196,7 @@
       "type": "Feature",
       "geometry": {
         "type": "Point",
-        "coordinates": [
-          37.74717401623387,
-          48.50756920242614
-        ]
+        "coordinates": [37.74717401623387, 48.50756920242614]
       },
       "properties": {
         "label": "СШ №4",
